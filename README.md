@@ -1,34 +1,38 @@
-# WA AI Bot B 🤖
+# Sonez Bot (WA AI Bot B) 🤖
 
-**WA AI Bot B** adalah bot WhatsApp modular berbasis Baileys yang menggabungkan AI, automation, downloader, group management, utility, media tools, economy, RPG, dan game arcade dalam satu bot. Dibangun untuk penggunaan pribadi, eksperimen, dan pembelajaran dengan struktur modular yang mudah dikembangkan.
+Bot WhatsApp modular berbasis [Baileys](https://github.com/WhiskeySockets/Baileys) yang menggabungkan AI, utilitas, downloader, manajemen grup, tools informasi/API, dan fitur catatan — dengan struktur plugin yang mudah dikembangkan.
 
-## ✨ Features
+> Nama internal proyek: **wa-ai-bot-b** (Sonez Bot).
 
-- AI Gemini + Groq
-- WhatsApp automation
-- Downloader
-- Group management & moderation
-- Economy & RPG
-- Media tools
-- Arcade game
-- Owner tools
+## ✨ Fitur utama
 
-Fitur yang tidak dipasang karena unsur judi: `slots`, `roulette`, `coinflip` sebagai game, `crime`, `lootbox`, dan `rob`.
+- **AI chat**: Gemini + Groq (fallback/hedging), dukungan konteks percakapan dan mode curhat (`.talk`).
+- **AI tools**: Q&A, ringkas/explain, TTS, pembuatan QR/stiker, dan lain-lain (lihat `.menu`).
+- **Downloader/media**: YouTube/IG/TikTok/FB (tergantung `yt-dlp`/FFmpeg) — perintah contoh di bawah.
+- **Info & API (tanpa API key publik)**: pencarian publik via perintah baru:
+  - `.akademik` / `.jurnal` / `.paper` — pencarian publikasi (OpenAlex/Crossref)
+  - `.crossref` — metadata publikasi
+  - `.wiki` / `.wikipedia` — ringkasan Wikipedia (ID)
+  - `.cuaca` / `.weather` — cuaca (Open-Meteo)
+  - `.kurs` / `.rate` — kurs referensi (Frankfurter)
+- **Catatan pribadi**: `.catatan` / `.notes` (simpan dengan konfirmasi `iya/batal`, data lokal JSON).
+- **Grup & moderasi**: welcome/leave, antilink/badword, XP/level dasar, dan utilitas grup (lihat menu).
+- **IQC**: `.iqc ...` buat gambar quote WhatsApp lokal (tanpa screenshot API eksternal).
 
-## 🛠️ Requirements
+## 🛠️ Kebutuhan
 
-- Node.js >= 18
-- FFmpeg
-- yt-dlp
+- **Node.js** >= 18
+- **FFmpeg** dan **yt-dlp** (untuk fitur downloader tertentu)
+- (Opsional) **libvips** / build toolchain untuk `sharp` di beberapa platform
 
-FFmpeg dan yt-dlp dipakai oleh command downloader:
+Cek cepat:
 
 ```bash
 ffmpeg -version
 yt-dlp --version
 ```
 
-### Command downloader
+Perintah downloader contoh:
 
 ```text
 .play I Lay My Love On You - Westlife
@@ -39,25 +43,25 @@ yt-dlp --version
 .igdl https://www.instagram.com/reel/ID_REEL/
 ```
 
-Command `.iqc`, `.stiker`, dan `.tts` tidak memerlukan FFmpeg atau yt-dlp.
+`.iqc`, stiker, dan TTS tidak memerlukan FFmpeg/yt-dlp (sesuai implementasi fitur).
 
-## 🚀 Installation
+## 🚀 Instalasi
 
 ### Laptop/PC
 
 ```bash
-git clone <repo-mu>
+git clone https://github.com/frzz969/wa-ai-bot-b.git
 cd wa-ai-bot-b
 npm install
 cp .env.example .env
 npm start
 ```
 
-Windows PowerShell 5.1 tidak mendukung `&&`. Jalankan `npm install` dan `npm start` secara terpisah.
+Di Windows PowerShell 5.1 jalankan perintah terpisah (tidak pakai `&&`).
 
 ## 🔑 Environment
 
-Salin `.env.example` ke `.env`, lalu isi:
+Salin `.env.example` ke `.env`, lalu isi minimal:
 
 ```env
 PREFIX=.
@@ -68,9 +72,10 @@ GROQ_API_KEY=
 DB_BACKEND=json
 ```
 
-`PAIRING_NUMBER` boleh dikosongkan untuk memakai QR. `GEMINI_API_KEY` dipakai untuk fitur AI. `GROQ_API_KEY` dipakai untuk AI dan transkripsi voice note.
+- `PAIRING_NUMBER` boleh kosong untuk mode QR.
+- `GEMINI_API_KEY` / `GROQ_API_KEY` untuk fitur AI (sesuai konfigurasi). Jangan commit file `.env`.
 
-## 📱 Termux
+## 📱 Termux (ringkas)
 
 ```bash
 pkg update
@@ -83,88 +88,50 @@ nano .env
 npm start
 ```
 
-Jika `sharp` gagal di Termux, gunakan salah satu opsi berikut.
+Jika `sharp` bermasalah, lihat catatan di dokumentasi proyek sebelumnya atau sesuaikan dengan panduan Termux (WASM/global libvips) sesuai lingkunganmu.
 
-### Opsi A: Sharp WebAssembly
-
-```bash
-cd ~/wa-ai-bot-b
-npm remove sharp
-npm install --cpu=wasm32 sharp
-npm install @img/sharp-wasm32
-node -e "console.log(require('sharp').versions)"
-```
-
-Kalau daftar versi `sharp` dan `vips` muncul, berarti berhasil. Lanjut dengan:
-
-```bash
-npm start
-```
-
-### Opsi B: Rebuild dengan libvips
-
-```bash
-pkg update
-pkg upgrade
-pkg install nodejs-lts libvips
-cd ~/wa-ai-bot-b
-npm install-scripts approve sharp
-unset SHARP_IGNORE_GLOBAL_LIBVIPS
-rm -rf node_modules/sharp
-SHARP_FORCE_GLOBAL_LIBVIPS=1 \
-PKG_CONFIG_PATH=$PREFIX/lib/pkgconfig:$PREFIX/share/pkgconfig \
-npm install --foreground-scripts sharp@0.33.5
-node -e "console.log(require('sharp').versions)"
-npm start
-```
-
-## 🧩 Command IQC
-
-`.iqc` membuat gambar quote WhatsApp secara lokal. Tidak memakai API screenshot, Playwright, atau browser.
+## 🧩 Contoh perintah baru
 
 ```text
-.iqc halo testt 😭
+.akademik artificial intelligence in education
+.wiki Soekarno
+.cuaca Bandung
+.kurs 100 USD IDR
+.catatan add beli susu
+.catatan
 ```
 
-Output berukuran `864x1536`. Emoji memakai asset lokal dari `assets/emoji-iphone/`. Font memakai `assets/fonts/sf-pro-display/SFPRODISPLAYREGULAR.OTF`.
+Catatan: hasil API publik bersifat informatif; kurs ditampilkan sebagai **referensi**, bukan kurs transaksi bank.
 
 ## 🗄️ Storage
 
-Default memakai JSON di `database/`. Untuk grup besar, SQLite opsional tersedia:
+- Default: data JSON di folder `database/` (dikelola oleh aplikasi). File ini **tidak** di-commit ke Git.
+- SQLite opsional tersedia melalui `DB_BACKEND=sqlite` dan skrip migrasi (lihat script di repo jika ada).
 
-```bash
-npm i better-sqlite3
-```
+## 🔒 Keamanan & privasi (penting)
 
-```env
-DB_BACKEND=sqlite
-```
-
-```bash
-DB_BACKEND=sqlite node scripts/migrate-json-to-sqlite.js
-```
-
-## 🔒 Security
-
-Jangan upload atau push file berikut:
+**Jangan** commit/push:
 
 ```text
 .env
 session/
 node_modules/
-database/*.json
-database/backup-*/
+database/
+data/
 ```
 
-Backup folder `session/` secara berkala. Jangan bagikan API key.
+Repo sudah menyertakan `.gitignore` untuk hal di atas. Tetap lakukan `git status` / review `git diff` sebelum push.
 
-## ⚠️ Notes
+Catatan:
+- Log aplikasi dapat menyertakan informasi teknis; hindari membagikan log mentah yang berisi data pribadi.
+- Fitur catatan (`.catatan`) menyimpan data lokal di JSON (tidak terenkripsi) — tidak disarankan untuk data sensitif.
 
-- Beberapa fitur dapat bergantung pada layanan pihak ketiga.
+## ⚠️ Catatan
+
+- Beberapa fitur bergantung layanan pihak ketiga (bisa timeout/rate limit).
 - Downloader bergantung pada `yt-dlp` dan dukungan platform target.
-- `.iqc`, stiker, dan TTS berjalan lokal.
-- Kalau FFmpeg atau yt-dlp belum terpasang, downloader akan gagal dengan pesan jelas.
+- Dokumentasi ini disederhanakan; gunakan `.menu` di bot untuk daftar perintah terbaru.
 
-## 📜 License
+## 📜 Lisensi
 
-No license specified.
+Belum ditentukan (sesuaikan jika kamu menambahkan lisensi).
