@@ -49,8 +49,12 @@ const CATEGORIES = [
   { tag: 'web', title: '🌐 WEB & INFO', items: [
     ['search', 'cari informasi di web'],
     ['news', 'berita terbaru'],
-    ['weather', 'cek cuaca'],
     ['time', 'cek waktu lokal'],
+    ['akademik', 'cari publikasi/metadata (OpenAlex) · alias .jurnal/.paper'],
+    ['crossref', 'cari metadata publikasi (Crossref)'],
+    ['wiki', 'ringkasan Wikipedia Indonesia · alias .wikipedia'],
+    ['cuaca', 'cek cuaca (Open-Meteo) · alias .weather'],
+    ['kurs', 'konversi kurs referensi (Frankfurter) · alias .rate'],
     ['jadwalsholat', 'jadwal sholat'],
     ['quran', 'baca surat'],
     ['gempa', 'info gempa BMKG'],

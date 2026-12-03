@@ -81,26 +81,9 @@ async function handleWebinfo(ctx) {
         await safeReply(sock, jid, '❌ Gagal ambil berita. Coba topik lain / ulangi sebentar lagi.', m); return true;
       }
     }
+    // moved to src/commands/modules/info/weather.js (cuaca/weather)
     if (cmd === 'weather' || cmd === 'cuaca') {
-      if (!args) {
-        await safeReply(sock, jid, `Contoh: ${prefix}weather Bandung`, m); return true;
-      }
-      try {
-        const w = await getWeather(args);
-        await safeReply(
-          sock, jid,
-          `🌤️ *Cuaca ${w.name}${w.country ? ', ' + w.country : ''}*\n` +
-          `Kondisi: ${w.desc}\n🌡️ Suhu: ${w.temp}°C (min ${w.min}°C / max ${w.max}°C)\n💧 Kelembapan: ${w.humidity}%\n💨 Angin: ${w.wind} km/jam`,
-          m
-        ); return true;
-      } catch (e) {
-        console.error('weather', e?.message || e);
-        const msg = String((e && e.message) || '');
-        if (msg.includes('tidak ditemukan')) {
-          await safeReply(sock, jid, `❌ Kota "${args}" tidak ditemukan. Coba nama kota lain ya.`, m); return true;
-        }
-        await safeReply(sock, jid, '❌ Gagal ambil cuaca. Coba lagi sebentar ya.', m); return true;
-      }
+      return false;
     }
     if (cmd === 'time' || cmd === 'jam') {
       if (!args) {
