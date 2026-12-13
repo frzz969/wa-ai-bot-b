@@ -134,4 +134,4 @@ Catatan:
 
 ## 📜 Lisensi
 
-Belum ditentukan (sesuaikan jika kamu menambahkan lisensi).
+MIT — lihat file [LICENSE](LICENSE).
