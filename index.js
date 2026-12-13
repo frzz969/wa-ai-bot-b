@@ -8,10 +8,13 @@ const {
   fetchLatestBaileysVersion,
   DisconnectReason,
 } = require('@whiskeysockets/baileys');
+const fs = require('fs');
 const config = require('./config');
 const { handleMessage, handleParticipantsUpdate } = require('./handlers/messages');
 
 async function startBot() {
+  // Kredensial sesi Baileys = kunci akun WA: pastikan direktori hanya untuk owner (0700).
+  try { fs.mkdirSync(config.SESSION_DIR, { recursive: true, mode: 0o700 }); } catch {}
   const { state, saveCreds } = await useMultiFileAuthState(config.SESSION_DIR);
   const { version } = await fetchLatestBaileysVersion();
 

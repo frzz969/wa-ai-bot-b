@@ -441,9 +441,15 @@ function memoryOptsFrom(m, jid) {
 }
 
 function isMentionToBot(m, sock) {
+  // Unwrap dulu (ephemeral/viewOnce/dll), lalu cek contextInfo semua tipe pesan.
+  // Sebelumnya hanya extendedText+image: mention via video/dokumen/audio/sticker bot diam.
+  const inner = unwrapMessage(m.message || {}) || {};
   const info =
-    m.message?.extendedTextMessage?.contextInfo ||
-    m.message?.imageMessage?.contextInfo ||
+    inner.extendedTextMessage?.contextInfo ||
+    inner.imageMessage?.contextInfo ||
+    inner.videoMessage?.contextInfo ||
+    inner.documentMessage?.contextInfo ||
+    inner.audioMessage?.contextInfo ||
     null;
   const mentioned = info?.mentionedJid || [];
   const botNum = botJidNormalized(sock);

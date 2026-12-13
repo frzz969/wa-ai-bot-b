@@ -13,14 +13,26 @@ function loadBanned() {
     if (!raw) return [];
     const d = JSON.parse(raw);
     return Array.isArray(d) ? d.map(String) : [];
-  } catch {
-    return [];
+  } catch (e) {
+    // File ban korup: fail-closed. null = tidak bisa memverifikasi siapa pun.
+    console.error('[ban-check] banned.json korup, fail-closed:', e?.message || e);
+    return null;
   }
+}
+
+// Normalisasi identitas: buang domain + suffix device (:n@), bandingkan digit murni.
+// Menyamakan bentuk "62812:3@s.whatsapp.net", "62812@s.whatsapp.net", "62812".
+// Catatan: LID vs PN tetap beda digit — resolusi LID<->PN butuh sock (P1, identity module).
+function canonId(s) {
+  return String(s || '').trim().split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
 }
 
 function isBanned(sender) {
   const list = loadBanned();
-  return list.includes(String(sender || ''));
+  if (list === null) return true; // fail-closed saat daftar ban tidak terbaca
+  const c = canonId(sender);
+  if (!c) return false;
+  return list.some((b) => canonId(b) === c);
 }
 
 async function checkBanned(ctx /* , command */) {

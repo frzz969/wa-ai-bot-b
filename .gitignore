@@ -8,3 +8,10 @@ data/
 database/
 # Font proprietary (disediakan manual per-device, JANGAN push)
 assets/fonts/arialnarrow.ttf
+*.bak
+*.tmp
+*.log
+logs/
+backup-*.tar.gz
+.env.*
+!.env.example

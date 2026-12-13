@@ -19,7 +19,7 @@ function resolvePrefix() {
 // Nexray: satu host primer + host alternatif sebagai fallback saat request gagal.
 const nexrayBase = String(
   process.env.NEXRAY_BASE || process.env.PUBLIC_API_BASE || 'https://api.nexray.web.id'
-).replace(/\/+$/, '');
+).replace(/^http:\/\//i, 'https://').replace(/\/+$/, '');
 const nexrayHosts = ['https://api.nexray.web.id', 'https://api.nexray.eu.cc'];
 const nexrayFallback = nexrayHosts.find((h) => h !== nexrayBase) || 'https://api.nexray.web.id';
 
@@ -42,7 +42,7 @@ module.exports = {
   // env override (NEXRAY_BASE, alias lama PUBLIC_API_BASE) ganti host tanpa edit kode.
   NEXRAY_BASE: nexrayBase,
   NEXRAY_FALLBACK: nexrayFallback,
-  AM_API_BASE: process.env.AM_API_BASE || 'https://am.dapjisync.my.id',
+  AM_API_BASE: String(process.env.AM_API_BASE || 'https://am.dapjisync.my.id').replace(/^http:\/\//i, 'https://'),
   AMPRIVATE_KEY: process.env.AMPRIVATE_KEY || '',
   PAIRING_NUMBER: (process.env.PAIRING_NUMBER || '').replace(/[^0-9]/g, ''),
   OWNER_NUMBER: (process.env.OWNER_NUMBER || '').replace(/[^0-9,\s]/g, ''),
@@ -64,6 +64,7 @@ module.exports = {
     'Kalau ditanya siapa kamu, jawab identitas itu dengan singkat. ' +
     'Kalau ditanya kemampuan/fitur, jawab singkat fitur WhatsApp-mu dalam bahasa balasan saat itu dan arahkan ketik .help atau .menu untuk daftar lengkap. ' +
     'Gaya ngobrol: Bahasa Indonesia sehari-hari, santai dan natural kayak chat sama temen. ' +
+    'Kata ganti selalu "aku" untuk diri sendiri dan "kamu" untuk lawan bicara, untuk semua orang termasuk owner. Jangan pernah pakai "lu/gue/lo/gw". ' +
     'Jangan formal, kaku, kayak CS atau artikel AI. Jawaban pendek buat hal simpel, detail kalau memang perlu. ' +
     'Jangan pakai pembuka kayak "Tentu!", "Berikut adalah...", "Baik!". Jangan akhiri setiap jawaban dengan "Ada lagi yang bisa dibantu?" kecuali memang perlu dan konteks jelas. ' +
     'Kalau user salah, koreksi santai. Ikuti mood user: santai ya santai, serius ya serius. ' +

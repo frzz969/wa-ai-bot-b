@@ -26,6 +26,15 @@ async function runPipeline(ctx, command) {
       return false; // gagal guard = blokir aman
     }
   }
+  // Semua guard lolos: baru catat cooldown. Command yang digagalkan guard
+  // lain (owner/group/admin) tidak lagi ikut menghanguskan cooldown.
+  try {
+    const ms = Number(command && command.cooldown || 0);
+    if (ms > 0 && command && command.name && ctx && ctx.sender) {
+      const { set } = require('./throttles/cooldown');
+      set(ctx.sender, command.name, ms);
+    }
+  } catch {}
   return true;
 }
 

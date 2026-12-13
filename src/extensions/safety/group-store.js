@@ -28,6 +28,15 @@ function load() {
       }
     }
   } catch (e) {
+    try {
+      const bak = JSON.parse(fs.readFileSync(STORE_FILE + '.bak', 'utf8'));
+      if (bak && typeof bak === 'object') {
+        console.error('[group-store] file korup, pulih dari .bak:', e?.message || e);
+        if (bak.groups && typeof bak.groups === 'object') cache.groups = bak.groups;
+        if (bak.warns && typeof bak.warns === 'object') cache.warns = bak.warns;
+        return cache;
+      }
+    } catch {}
     console.error('[group-store] gagal load, pakai kosong:', e?.message || e);
     cache = { groups: {}, warns: {} };
   }
@@ -35,11 +44,15 @@ function load() {
 }
 
 function save() {
+  const tmp = STORE_FILE + '.tmp';
   try {
     fs.mkdirSync(path.dirname(STORE_FILE), { recursive: true });
-    fs.writeFileSync(STORE_FILE, JSON.stringify(cache || { groups: {}, warns: {} }, null, 2));
+    fs.writeFileSync(tmp, JSON.stringify(cache || { groups: {}, warns: {} }, null, 2));
+    try { if (fs.existsSync(STORE_FILE)) fs.copyFileSync(STORE_FILE, STORE_FILE + '.bak'); } catch {}
+    fs.renameSync(tmp, STORE_FILE);
   } catch (e) {
     console.error('[group-store] gagal save:', e?.message || e);
+    try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch {}
   }
 }
 

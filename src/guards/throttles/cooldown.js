@@ -81,8 +81,9 @@ function clear(sender, commandName) {
   store.delete(keyOf(sender, commandName));
 }
 
-// Guard pipeline: cek sisa cooldown, tolak + reply bila masih aktif,
-// catat cooldown BARU setelah lolos (dievaluasi sebelum execute).
+// Guard pipeline: HANYA cek sisa cooldown. Pencatatan cooldown dilakukan
+// pipeline SETELAH semua guard lolos (lihat pipeline.js), supaya penolakan
+// guard lain (owner/group/admin) tidak ikut menghanguskan cooldown user.
 async function checkCooldown(ctx, command) {
   const ms = Number(command && command.cooldown || 0);
   if (!ms || ms <= 0) return true;
@@ -93,7 +94,6 @@ async function checkCooldown(ctx, command) {
     } catch {}
     return false;
   }
-  set(ctx.sender, command.name, ms);
   return true;
 }
 

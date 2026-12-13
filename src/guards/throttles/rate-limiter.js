@@ -24,9 +24,15 @@ async function checkRateLimit(ctx /* , command */) {
   if (ctx && ctx.isOwner) return true;
   const now = Date.now();
   const k = String((ctx && ctx.sender) || '');
-  if (!k) return true;
+  if (!k) return false; // sender kosong: fail-closed untuk command
   let arr = hits.get(k);
   if (!arr) {
+    // Cap jumlah key: banjir sender unik tidak boleh menumbuhkan map/file tanpa batas.
+    while (hits.size >= 10000) {
+      const oldest = hits.keys().next().value;
+      if (oldest === undefined) break;
+      hits.delete(oldest);
+    }
     arr = [];
     hits.set(k, arr);
   }

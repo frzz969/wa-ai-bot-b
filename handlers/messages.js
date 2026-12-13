@@ -53,6 +53,18 @@ const guards = require('../src/guards');
 // Kontrak handler: async (ctx) => true bila pesan sudah ditangani.
 const plugins = loadPlugins();
 
+// Catatan identitas owner untuk prompt AI freechat. Command (.menu dll) sudah
+// tahu owner lewat buildCommandCtx/isOwnerAsync, tapi freechat dulu tidak:
+// AI hanya melihat teks user biasa sehingga owner disapa sebagai user asing.
+async function ownerIdentityNote(sock, sender, jid) {
+  try {
+    if (await S.isOwnerAsync(sock, sender, jid, sender)) {
+      return '\n[IDENTITAS PENGIRIM: Pengirim pesan ini adalah OWNER bot ini (pemilik bot Sonez), bukan user biasa. Perlakukan dan sapa dia sebagai owner. Jika dia bertanya "aku siapa", jawab jelas dia adalah owner/pemilik bot ini. Nada ke owner harus sopan dan hormat: panggil "Kak" atau "Bos". DILARANG KERAS memakai kata "lu" dan "gue" saat membalas owner dalam bentuk apa pun. Sebut diri sendiri dengan "aku", sebut owner dengan "Kak". Jangan meremehkan atau meledek owner. Tetap hangat dan santai, tapi tetap sopan.]';
+    }
+  } catch {}
+  return '';
+}
+
 // ================= FASE 5: natural-language -> tool -> plugin =================
 
 // System prompt tambahan yang mengajarkan AI memakai tool `sonezz_run`.
@@ -97,20 +109,35 @@ async function executeCommandAs(baseCtx, command, args) {
   };
   try { syntheticCtx.m.__fromTool = true; } catch {}
 
-  // Guard ban/rate-limit tetap berlaku (logika Fase 2A yang sudah ada).
-  // Owner sudah divalidasi tool-router; di sini hanya ban + rate-limit.
+  // Guard penuh dengan metadata command asli (registry bila ada, capability owner dari katalog).
+  // Dulu pipeline dipanggil dengan {} sehingga owner/group/admin/cooldown selalu no-op.
   try {
     const sender = syntheticCtx.sender;
     let isOwner = false;
     try {
       isOwner = !!(await S.isOwnerAsync(syntheticCtx.sock, sender, syntheticCtx.jid, sender));
     } catch {}
+    const meta = { name: cmd };
+    try {
+      const reg = registry && typeof registry.getCommand === 'function' ? registry.getCommand(cmd) : null;
+      if (reg) Object.assign(meta, reg);
+    } catch {}
+    try {
+      const cap = capabilities.getCapability(cmd);
+      if (cap && cap.access === 'owner') meta.ownerOnly = true;
+    } catch {}
+    let isAdmin = false;
+    if (syntheticCtx.isGroup) {
+      try { isAdmin = !!(await groupLane.isAdmin(syntheticCtx.sock, syntheticCtx.jid, sender)); } catch {}
+    }
     const guardCtx = {
       sender,
       isOwner,
+      isGroup: !!syntheticCtx.isGroup,
+      isAdmin,
       reply: (text) => safeReply(syntheticCtx.sock, syntheticCtx.jid, text, syntheticCtx.m),
     };
-    const allowed = await guards.runPipeline(guardCtx, {});
+    const allowed = await guards.runPipeline(guardCtx, meta);
     if (!allowed) return { handled: true, blocked: true };
   } catch (e) {
     console.error('[tool-guard]', redactText(e?.message || e));
@@ -180,6 +207,7 @@ async function tryToolRouting(sock, m, jid, sender, body) {
     const style =
       TOOL_SYSTEM_PROMPT + '\n\n' + (sessionStyle(jid, sender) || config.STYLE);
     let prompt = buildContextPrompt(jid, withTalkFlag(jid, sender, body), { sender });
+    prompt += await ownerIdentityNote(sock, sender, jid);
     if (detectConfusion(body)) prompt += '\n[USER_BINGUNG: jawab sederhana, contoh konkret, 1 langkah berikutnya]';
     result = await chatAIWithTools(prompt, capabilities.toFunctionDeclarations(), style);
   } catch (e) {
@@ -280,7 +308,19 @@ async function handleMessage(sock, m) {
     }
 
     const prefix = config.PREFIX;
-    const hasPrefix = raw.startsWith(prefix);
+    // Prefix registry [.!#]: gate grup dulu hanya kenal config.PREFIX ('.'),
+    // sehingga !menu/#menu mati di grup walau tryNewRouter menerimanya.
+    // Hormati !/# hanya bila command-nya benar-benar ada di registry;
+    // teks biasa berawalan ! di private tetap jatuh ke freechat.
+    let routerHit = false;
+    if (/^[.!#]/.test(raw) && raw.charAt(0) !== prefix) {
+      try {
+        const nm = raw.slice(1).trim().split(/\s+/)[0].toLowerCase();
+        routerHit = !!(registry && typeof registry.getCommand === 'function' && registry.getCommand(nm));
+      } catch {}
+    }
+    const hasPrefix = raw.startsWith(prefix) || routerHit;
+    const usedPrefixLen = raw.startsWith(prefix) ? prefix.length : (routerHit ? 1 : 0);
     const mentioned = isMentionToBot(m, sock);
 
     // ---------- FASE 2 SAFETY: anti-flood/anti-link/mute SEBELUM router (toleran-gagal) ----------
@@ -300,7 +340,7 @@ async function handleMessage(sock, m) {
     }
 
     // Strip prefix; di grup tanpa prefix tapi mention -> pakai raw
-    let body = hasPrefix ? raw.slice(prefix.length).trim() : raw.trim();
+    let body = hasPrefix ? raw.slice(usedPrefixLen).trim() : raw.trim();
     // Bersihkan mention "@bot" di awal body (jika via mention tanpa prefix)
     body = body.replace(/^@\S+\s+/, '').trim();
     // Grup mention+prefix ganda ("@bot .ai halo"): strip prefix sekali lagi
@@ -460,6 +500,7 @@ async function handleMessage(sock, m) {
         }
         // Fallback AI biasa (tool tidak tersedia / API menolak tools).
         let prompt = buildContextPrompt(jid, withTalkFlag(jid, sender, body), { sender });
+        prompt += await ownerIdentityNote(sock, sender, jid);
         if (detectConfusion(body)) prompt += '\n[USER_BINGUNG: jawab sederhana, contoh konkret, 1 langkah berikutnya]';
         const answer = await chatAI(prompt, undefined, undefined, sessionStyle(jid, sender) || config.STYLE);
         pushMessage(jid, 'user', body, { sender });
@@ -545,6 +586,7 @@ async function handleMessage(sock, m) {
     if (!isGroup && !hasPrefix && !mentioned) {
       try {
         let prompt = buildContextPrompt(jid, withTalkFlag(jid, sender, body), { sender });
+        prompt += await ownerIdentityNote(sock, sender, jid);
         if (detectConfusion(body)) prompt += '\n[USER_BINGUNG: jawab sederhana, contoh konkret, 1 langkah berikutnya]';
         const answer = await chatAI(prompt, undefined, undefined, sessionStyle(jid, sender) || config.STYLE);
         pushMessage(jid, 'user', body, { sender });
