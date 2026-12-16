@@ -1,4 +1,6 @@
-# Sonez Bot (WA AI Bot B)
+<h1 align="center">Sonez Bot (WA AI Bot B)</h1>
+
+<div align="center">
 
 [![Stars](https://img.shields.io/github/stars/frzz969/wa-ai-bot-b?style=flat-square)](https://github.com/frzz969/wa-ai-bot-b/stargazers)
 [![Forks](https://img.shields.io/github/forks/frzz969/wa-ai-bot-b?style=flat-square)](https://github.com/frzz969/wa-ai-bot-b/network/members)
@@ -12,6 +14,8 @@
 Bot WhatsApp modular berbasis [Baileys](https://github.com/WhiskeySockets/Baileys) yang menggabungkan AI, utilitas, downloader, manajemen grup, tools informasi/API, dan fitur catatan, dengan struktur plugin yang mudah dikembangkan.
 
 Nama proyek di kode: **wa-ai-bot-b** (Sonez Bot).
+
+</div>
 
 ## Fitur utama
 
